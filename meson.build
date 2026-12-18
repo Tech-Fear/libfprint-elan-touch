@@ -135,6 +135,7 @@ drivers_info = {
     'vcom5s': {},
     'synaptics': {},
     'elan': { 'endian_dependent': true },
+    'elan_touch': { 'optional': true },
     'elanmoc': {},
     'uru4000': { 'helper': ['openssl'] },
     'upektc': {},
@@ -218,6 +219,9 @@ udev_rules = get_option('udev_rules')
 install_udev_rules = udev_rules.enabled()
 
 optional_deps = []
+if 'elan_touch' in drivers
+    optional_deps += [dependency('opencv5'), dependency('libsodium')]
+endif
 
 # Resolve extra dependencies
 foreach i : driver_helpers

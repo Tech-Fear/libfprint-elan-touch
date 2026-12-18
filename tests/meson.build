@@ -325,6 +325,32 @@ endif
 
 unit_tests_deps = { 'fpi-assembling' : [cairo_dep] }
 
+if 'elan_touch' in drivers
+    test('elan-touch-condition', python3,
+        args: files('test-elan-touch-condition.py'), suite: ['unit-tests'])
+    elan_touch_codec_test = executable('test-elan-touch-print-codec',
+        sources: [
+            'test-elan-touch-print-codec.c',
+            '../libfprint/drivers/elan-touch/print-codec.c',
+        ],
+        include_directories: include_directories('../libfprint/drivers/elan-touch'),
+        dependencies: [gio_dep, dependency('libsodium')],
+    )
+    test('elan-touch-print-codec', elan_touch_codec_test,
+        suite: ['unit-tests'], env: envs)
+    elan_touch_map_test = executable('test-elan-touch-map-store',
+        sources: [
+            'test-elan-touch-map-store.c',
+            '../libfprint/drivers/elan-touch/map-store.c',
+            '../libfprint/drivers/elan-touch/print-codec.c',
+        ],
+        include_directories: include_directories('../libfprint/drivers/elan-touch'),
+        dependencies: [gio_dep, dependency('libsodium')],
+    )
+    test('elan-touch-map-store', elan_touch_map_test,
+        suite: ['unit-tests'], env: envs)
+endif
+
 foreach test_name: unit_tests
     if unit_tests_deps.has_key(test_name)
         missing_deps = false

@@ -120,6 +120,16 @@ driver_sources = {
     'egis_etu905' : files('drivers/egismoc/egis_etu905.c'),
     'vfs0050' : files('drivers/vfs0050.c'),
     'elan' : files('drivers/elan.c'),
+    'elan_touch' : files(
+        'drivers/elan-touch/device.c',
+        'drivers/elan-touch/sensor.c',
+        'drivers/elan-touch/bands.cpp',
+        'drivers/elan-touch/condition.cpp',
+        'drivers/elan-touch/matcher.cpp',
+        'drivers/elan-touch/calibration.cpp',
+        'drivers/elan-touch/print-codec.c',
+        'drivers/elan-touch/map-store.c',
+    ),
     'elanmoc' : files('drivers/elanmoc/elanmoc.c'),
     'elanspi' : files('drivers/elanspi.c'),
     'nb1010' : files('drivers/nb1010.c'),
@@ -153,6 +163,10 @@ helper_sources = {
 
 drivers_sources = []
 drivers_cflags = []
+drivers_cpp_args = []
+if 'elan_touch' in drivers
+    drivers_cpp_args += ['-DELAN_TOUCH_NO_STANDALONE', '-DELAN_TOUCH_NO_CALIBRATION_STANDALONE']
+endif
 foreach driver: drivers
     drivers_sources += driver_sources[driver]
 endforeach
@@ -253,6 +267,7 @@ libfprint_private = static_library('fprint-private',
 libfprint_drivers = static_library('fprint-drivers',
     sources: drivers_sources,
     c_args: drivers_cflags,
+    cpp_args: drivers_cpp_args,
     dependencies: deps,
     link_with: libfprint_private,
     install: false)
