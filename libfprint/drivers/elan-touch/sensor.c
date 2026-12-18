@@ -11,6 +11,7 @@ transfer_exact (ElanTouchSensor *sensor, guint8 endpoint, guint8 *bytes, gsize l
                 guint timeout_ms, GCancellable *cancel, GError **error)
 {
   gsize actual = 0;
+
   if (!g_usb_device_bulk_transfer (sensor->usb, endpoint, bytes, length, &actual,
                                    timeout_ms, cancel, error))
     return FALSE;
@@ -29,6 +30,7 @@ command (ElanTouchSensor *sensor, const guint8 bytes[2], guint8 endpoint,
          GCancellable *cancel, GError **error)
 {
   guint8 outgoing[2] = { bytes[0], bytes[1] };
+
   if (!transfer_exact (sensor, CMD_OUT, outgoing, 2, 2000, cancel, error))
     return FALSE;
   return !length || transfer_exact (sensor, endpoint, response, length,
@@ -39,6 +41,7 @@ static void
 drain_endpoint (ElanTouchSensor *sensor, guint8 endpoint, gsize length)
 {
   g_autofree guint8 *buffer = g_malloc (length);
+
   for (guint attempt = 0; attempt < 8; attempt++)
     {
       gsize actual = 0;
@@ -55,6 +58,7 @@ calibrate (ElanTouchSensor *sensor, GCancellable *cancel, GError **error)
   const guint8 status_cmd[2] = { 0x40, 0x23 };
   const gint64 deadline = g_get_monotonic_time () + 6 * G_USEC_PER_SEC;
   gboolean busy = FALSE;
+
   while (g_get_monotonic_time () < deadline)
     {
       guint8 status = 0;
@@ -132,6 +136,7 @@ elan_touch_sensor_finger (ElanTouchSensor *sensor, guint timeout_ms,
 {
   const guint8 prescan_cmd[2] = { 0x40, 0x3f };
   guint8 code = 0;
+
   g_autoptr(GError) local_error = NULL;
   if (!sensor || !sensor->claimed || !present)
     {
@@ -168,6 +173,7 @@ elan_touch_sensor_frame (ElanTouchSensor *sensor, guint16 frame[80 * 80],
 {
   const guint8 image_cmd[2] = { 0x00, 0x09 };
   guint8 bytes[80 * 80 * 2];
+
   if (!sensor || !sensor->claimed || !frame)
     {
       g_set_error_literal (error, G_USB_DEVICE_ERROR, G_USB_DEVICE_ERROR_FAILED,

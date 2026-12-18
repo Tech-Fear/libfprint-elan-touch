@@ -6,6 +6,7 @@ map_roundtrip (void)
   guint8 key[ELAN_TOUCH_KEY_BYTES] = { 7 };
   guint8 wrong_key[ELAN_TOUCH_KEY_BYTES] = { 8 };
   float *input = g_new (float, ELAN_TOUCH_MAP_PIXELS);
+
   for (gsize i = 0; i < ELAN_TOUCH_MAP_PIXELS; i++)
     input[i] = i < ELAN_TOUCH_PIXELS ? 1.0f : (float) i / 10000.0f;
   GBytes *sealed = NULL;

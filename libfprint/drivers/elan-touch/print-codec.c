@@ -57,9 +57,9 @@ elan_touch_print_seal (const float *views, gsize count,
   randombytes_buf (blob + MAGIC_SIZE, crypto_aead_xchacha20poly1305_ietf_NPUBBYTES);
   unsigned long long encrypted_size = 0;
   const int status = crypto_aead_xchacha20poly1305_ietf_encrypt (
-      blob + HEADER_SIZE, &encrypted_size, plain, plain_size,
-      (const guint8 *) ASSOCIATED_DATA, sizeof (ASSOCIATED_DATA) - 1,
-      NULL, blob + MAGIC_SIZE, key);
+    blob + HEADER_SIZE, &encrypted_size, plain, plain_size,
+    (const guint8 *) ASSOCIATED_DATA, sizeof (ASSOCIATED_DATA) - 1,
+    NULL, blob + MAGIC_SIZE, key);
   sodium_memzero (plain, plain_size);
   g_free (plain);
   if (status != 0)
@@ -93,9 +93,9 @@ elan_touch_print_open (GBytes *sealed, const guint8 key[ELAN_TOUCH_KEY_BYTES],
   guint8 *plain = g_malloc (plain_capacity);
   unsigned long long plain_size = 0;
   const int status = crypto_aead_xchacha20poly1305_ietf_decrypt (
-      plain, &plain_size, NULL, blob + HEADER_SIZE, blob_size - HEADER_SIZE,
-      (const guint8 *) ASSOCIATED_DATA, sizeof (ASSOCIATED_DATA) - 1,
-      blob + MAGIC_SIZE, key);
+    plain, &plain_size, NULL, blob + HEADER_SIZE, blob_size - HEADER_SIZE,
+    (const guint8 *) ASSOCIATED_DATA, sizeof (ASSOCIATED_DATA) - 1,
+    blob + MAGIC_SIZE, key);
   if (status != 0)
     {
       sodium_memzero (plain, plain_capacity);

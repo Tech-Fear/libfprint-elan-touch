@@ -9,6 +9,7 @@ roundtrip (void)
   guint8 wrong_key[ELAN_TOUCH_KEY_BYTES] = { 2 };
   const gsize count = 2;
   float *input = g_new (float, count * ELAN_TOUCH_PIXELS);
+
   for (gsize i = 0; i < count * ELAN_TOUCH_PIXELS; i++)
     input[i] = (float) i / 8;
   GBytes *sealed = NULL;

@@ -15,29 +15,29 @@
 #define ELAN_TOUCH_VERIFY_TOUCHES 3
 #define ELAN_TOUCH_PRINT_CONTEXT "elan-touch/native-print/v1"
 
-typedef struct _FpiDeviceElanTouch FpiDeviceElanTouch;
+typedef struct _FpiDeviceElanTouch      FpiDeviceElanTouch;
 typedef struct _FpiDeviceElanTouchClass FpiDeviceElanTouchClass;
 
 struct _FpiDeviceElanTouch
 {
-  FpDevice parent;
+  FpDevice        parent;
   ElanTouchSensor sensor;
-  float *maps;
-  guint8 key[ELAN_TOUCH_KEY_BYTES];
-  float *enroll_views;
-  guint enroll_stage;
-  guint enroll_count;
-  float *verify_views;
-  gsize verify_view_count;
-  float *last_touch;
-  guint verify_attempts;
-  guint capture_retries;
-  gboolean identifying;
-  FpPrint *identify_candidate;
-  guint identify_confirms;
-  guint failed_prompts;
-  guint lockouts;
-  gint64 locked_until;
+  float          *maps;
+  guint8          key[ELAN_TOUCH_KEY_BYTES];
+  float          *enroll_views;
+  guint           enroll_stage;
+  guint           enroll_count;
+  float          *verify_views;
+  gsize           verify_view_count;
+  float          *last_touch;
+  guint           verify_attempts;
+  guint           capture_retries;
+  gboolean        identifying;
+  FpPrint        *identify_candidate;
+  guint           identify_confirms;
+  guint           failed_prompts;
+  guint           lockouts;
+  gint64          locked_until;
 };
 
 struct _FpiDeviceElanTouchClass
@@ -56,6 +56,7 @@ static void
 elan_touch_open (FpDevice *device)
 {
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
+
   g_autoptr(GError) error = NULL;
   if (!elan_touch_sensor_init (&self->sensor, fpi_device_get_usb_device (device), &error))
     {
@@ -100,6 +101,7 @@ static void
 elan_touch_close (FpDevice *device)
 {
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
+
   elan_touch_sensor_release (&self->sensor);
   elan_touch_print_clear (self->maps, ELAN_TOUCH_MAP_COUNT);
   self->maps = NULL;
@@ -141,6 +143,7 @@ capture_worker (GTask *task, gpointer source, gpointer task_data,
   float gain[80 * 80];
   float *image = NULL;
   ElanTouchCondition *condition = NULL;
+
   g_autoptr(GError) error = NULL;
   const gint64 deadline = g_get_monotonic_time () + 20 * G_USEC_PER_SEC;
   gboolean present = FALSE;
@@ -229,6 +232,7 @@ static void
 capture_done (GObject *source, GAsyncResult *res, gpointer user_data)
 {
   FpDevice *device = FP_DEVICE (source);
+
   g_autoptr(GError) error = NULL;
   float *raw = g_task_propagate_pointer (G_TASK (res), &error);
   (void) user_data;
@@ -255,7 +259,7 @@ static void
 elan_touch_capture (FpDevice *device)
 {
   g_autoptr(GTask) task = g_task_new (device, fpi_device_get_cancellable (device),
-                                     capture_done, NULL);
+                                      capture_done, NULL);
   g_task_run_in_thread (task, capture_worker);
 }
 
@@ -263,7 +267,7 @@ static void
 start_touch (FpDevice *device, GAsyncReadyCallback callback)
 {
   g_autoptr(GTask) task = g_task_new (device, fpi_device_get_cancellable (device),
-                                     callback, NULL);
+                                      callback, NULL);
   g_task_run_in_thread (task, capture_worker);
 }
 
@@ -277,7 +281,7 @@ seal_print (FpiDeviceElanTouch *self, FpPrint *print, const float *views,
   gsize length = 0;
   const guint8 *bytes = g_bytes_get_data (sealed, &length);
   GVariant *variant = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE,
-                                                  bytes, length, 1);
+                                                 bytes, length, 1);
   fpi_print_set_type (print, FPI_PRINT_RAW);
   g_object_set (print, "fpi-data", variant, NULL);
   return TRUE;
@@ -288,6 +292,7 @@ open_print (FpiDeviceElanTouch *self, FpPrint *print,
             float **views, gsize *view_count, GError **error)
 {
   GVariant *variant = NULL;
+
   g_object_get (print, "fpi-data", &variant, NULL);
   if (!variant || !g_variant_is_of_type (variant, G_VARIANT_TYPE_BYTESTRING))
     {
@@ -303,13 +308,18 @@ open_print (FpiDeviceElanTouch *self, FpPrint *print,
   return elan_touch_print_open (sealed, self->key, views, view_count, error);
 }
 
-static void enroll_done (GObject *source, GAsyncResult *res, gpointer user_data);
-static void verify_done (GObject *source, GAsyncResult *res, gpointer user_data);
+static void enroll_done (GObject      *source,
+                         GAsyncResult *res,
+                         gpointer      user_data);
+static void verify_done (GObject      *source,
+                         GAsyncResult *res,
+                         gpointer      user_data);
 
 static void
 elan_touch_enroll (FpDevice *device)
 {
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
+
   if (!self->maps)
     {
       fpi_device_enroll_complete (device, NULL,
@@ -329,6 +339,7 @@ enroll_done (GObject *source, GAsyncResult *res, gpointer user_data)
 {
   FpDevice *device = FP_DEVICE (source);
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
+
   g_autoptr(GError) error = NULL;
   float *touch = g_task_propagate_pointer (G_TASK (res), &error);
   (void) user_data;
@@ -406,6 +417,7 @@ elan_touch_verify (FpDevice *device)
 {
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
   const gint64 now = g_get_monotonic_time ();
+
   if (now < self->locked_until)
     {
       fpi_device_verify_complete (device,
@@ -440,6 +452,7 @@ elan_touch_identify (FpDevice *device)
 {
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
   const gint64 now = g_get_monotonic_time ();
+
   if (now < self->locked_until)
     {
       fpi_device_identify_complete (device,
@@ -476,10 +489,13 @@ finish_verify (FpiDeviceElanTouch *self, FpiMatchResult result,
                FpPrint *matched_print, GError *error)
 {
   FpDevice *device = FP_DEVICE (self);
+
   if (self->identifying)
     {
       if (error && error->domain != FP_DEVICE_RETRY)
-        fpi_device_identify_complete (device, error);
+        {
+          fpi_device_identify_complete (device, error);
+        }
       else
         {
           fpi_device_identify_report (device, matched_print, NULL, error);
@@ -487,7 +503,9 @@ finish_verify (FpiDeviceElanTouch *self, FpiMatchResult result,
         }
     }
   else if (error && error->domain != FP_DEVICE_RETRY)
-    fpi_device_verify_complete (device, error);
+    {
+      fpi_device_verify_complete (device, error);
+    }
   else
     {
       fpi_device_verify_report (device, result, NULL, error);
@@ -508,6 +526,7 @@ verify_done (GObject *source, GAsyncResult *res, gpointer user_data)
 {
   FpDevice *device = FP_DEVICE (source);
   FpiDeviceElanTouch *self = (FpiDeviceElanTouch *) device;
+
   g_autoptr(GError) error = NULL;
   float *touch = g_task_propagate_pointer (G_TASK (res), &error);
   (void) user_data;
@@ -570,7 +589,9 @@ verify_done (GObject *source, GAsyncResult *res, gpointer user_data)
               best_print = print;
             }
           else if (result.score > second_score)
-            second_score = result.score;
+            {
+              second_score = result.score;
+            }
         }
     }
   else
@@ -594,7 +615,9 @@ verify_done (GObject *source, GAsyncResult *res, gpointer user_data)
           best_score - second_score >= 2.0f)
         {
           if (self->identify_candidate == best_print)
-            self->identify_confirms++;
+            {
+              self->identify_confirms++;
+            }
           else
             {
               self->identify_candidate = best_print;
@@ -647,6 +670,7 @@ static void
 fpi_device_elan_touch_class_init (FpiDeviceElanTouchClass *klass)
 {
   FpDeviceClass *device_class = FP_DEVICE_CLASS (klass);
+
   device_class->id = "elan_touch";
   device_class->full_name = "ELAN touch fingerprint sensor";
   device_class->type = FP_DEVICE_TYPE_USB;

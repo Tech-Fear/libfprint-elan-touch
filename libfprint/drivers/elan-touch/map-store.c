@@ -26,6 +26,7 @@ gboolean
 elan_touch_load_credential (guint8 key[ELAN_TOUCH_KEY_BYTES], GError **error)
 {
   const gchar *directory = g_getenv ("CREDENTIALS_DIRECTORY");
+
   if (!directory || !key)
     {
       g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED,
@@ -73,7 +74,7 @@ elan_touch_maps_seal (const float maps[ELAN_TOUCH_MAP_PIXELS],
   if (!derive_map_key (key, map_key, error))
     return FALSE;
   const gboolean result = elan_touch_print_seal (maps, ELAN_TOUCH_MAP_COUNT,
-                                                  map_key, sealed, error);
+                                                 map_key, sealed, error);
   sodium_memzero (map_key, sizeof (map_key));
   return result;
 }
